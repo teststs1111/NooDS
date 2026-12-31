@@ -1,0 +1,27 @@
+name: Vita Build
+
+on:
+  push:
+    branches:
+      - vita-arm9-jit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-vita:
+    runs-on: ubuntu-latest
+    container: vitasdk/vitasdk:latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build VPK
+        run: make vita -j$(nproc)
+      - name: Upload VPK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NooDS-Vita
+          path: noods.vpk
+          if-no-files-found: error
+          retention-days: 14
