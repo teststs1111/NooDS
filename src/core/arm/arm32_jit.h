@@ -20,10 +20,16 @@ public:
         GT = 0xC, LE = 0xD, AL = 0xE
     };
 
+    struct Fixup {
+        uint32_t word;
+        Condition condition;
+        bool link;
+        Fixup(uint32_t w, Condition c, bool l): word(w), condition(c), link(l) {}
+    };
     struct Label {
         uint32_t word;
         bool bound;
-        std::vector<uint32_t> fixups;
+        std::vector<Fixup> fixups;
         Label(): word(0), bound(false), fixups() {}
     };
 
