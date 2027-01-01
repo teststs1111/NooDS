@@ -17,7 +17,7 @@ Arm32JitMemory::~Arm32JitMemory() {
 bool Arm32JitMemory::allocate(size_t requestedBytes) {
     if (isReady() || requestedBytes == 0) return false;
 
-    const size_t pageSize = 4096;
+    // Vita VM-domain allocations are limited to 16 MiB per block.\n    const size_t maxBlockBytes = 16 * 1024 * 1024;\n    if (requestedBytes > maxBlockBytes) return false;\n\n    const size_t pageSize = 4096;
     if (requestedBytes > std::numeric_limits<size_t>::max() - (pageSize - 1)) return false;
     const size_t alignedBytes = (requestedBytes + pageSize - 1) & ~(pageSize - 1);
     if (alignedBytes > std::numeric_limits<SceSize>::max()) return false;
@@ -27,7 +27,7 @@ bool Arm32JitMemory::allocate(size_t requestedBytes) {
 
     void *newBase = nullptr;
     if (sceKernelGetMemBlockBase(newBlock, &newBase) < 0 || newBase == nullptr) {
-        sceKernelFreeMemBlock(newBlock);
+        sceKernelFreeMemBlockForVM(newBlock);
         return false;
     }
 
@@ -55,7 +55,7 @@ bool Arm32JitMemory::allocate(size_t requestedBytes) {
 void Arm32JitMemory::release() {
     if (block < 0) return;
 
-    sceKernelFreeMemBlock(block);
+    sceKernelFreeMemBlockForVM(block);
     block = -1;
     base = nullptr;
     allocatedBytes = 0;
