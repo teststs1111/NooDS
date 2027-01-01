@@ -33,7 +33,7 @@ public:
         if (decoded.condition == 0xF) return false;
 
         // A32 immediate-offset, pre-indexed word transfer, no writeback.
-        if ((opcode & 0x0E500000) == 0x04100000 &&
+        if ((opcode & 0x0E400000) == 0x04000000 &&
             (opcode & 0x00400000) == 0 && // word, not byte
             (opcode & 0x00200000) == 0 && // no writeback
             (opcode & 0x01000000) != 0) { // pre-indexed
