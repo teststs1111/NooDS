@@ -78,7 +78,7 @@ bool Arm32JitEmitter::branch(Label &label, Condition cond, bool link) {
     emit((uint32_t(cond) << 28) | (link ? 0x0B000000 : 0x0A000000));
     if (label.bound)
         return patchBranch(at, label.word, cond, link);
-    label.fixups.push_back(at);
+    label.fixups.push_back(Fixup(at, cond, link));
     return true;
 }
 
@@ -87,7 +87,7 @@ bool Arm32JitEmitter::bind(Label &label) {
     label.word = uint32_t(code.size());
     label.bound = true;
     for (size_t i = 0; i < label.fixups.size(); i++) {
-        if (!patchBranch(label.fixups[i], label.word, AL, false)) return false;
+        if (!patchBranch(label.fixups[i].word, label.word, label.fixups[i].condition, label.fixups[i].link)) return false;
     }
     label.fixups.clear();
     return true;
