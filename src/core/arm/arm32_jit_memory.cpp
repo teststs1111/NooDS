@@ -27,7 +27,7 @@ bool Arm32JitMemory::allocate(size_t requestedBytes) {
 
     void *newBase = nullptr;
     if (sceKernelGetMemBlockBase(newBlock, &newBase) < 0 || newBase == nullptr) {
-        sceKernelFreeMemBlockForVM(newBlock);
+        sceKernelFreeMemBlock(newBlock);
         return false;
     }
 
