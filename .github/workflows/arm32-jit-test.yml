@@ -1,0 +1,20 @@
+name: ARM32 JIT Emitter Tests
+
+on:
+  push:
+    branches:
+      - vita-arm9-jit
+  pull_request:
+    branches:
+      - vita-arm9-jit
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build emitter tests
+        run: g++ -std=c++11 -Wall -Wextra -Werror tests/arm32_jit_test.cpp src/core/arm/arm32_jit.cpp -o arm32_jit_test
+      - name: Run emitter tests
+        run: ./arm32_jit_test
