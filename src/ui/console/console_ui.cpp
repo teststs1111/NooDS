@@ -22,6 +22,10 @@
 #include <dirent.h>
 #include <sys/stat.h>
 
+#ifdef __VITA__
+#include <vita2d.h>
+#endif
+
 #include "console_ui.h"
 #include "../nds_icon.h"
 #include "../../core/settings.h"
@@ -232,23 +236,61 @@ void ConsoleUI::mainLoop(MenuTouch (*specialTouch)(), ScreenLayout *touchLayout)
         core->gpu.getFrame(framebuffer, gbaMode);
         startFrame(0);
 
+#ifdef __VITA__
+        // Reuse Vita GPU textures instead of allocating and freeing them every frame.
+        // Repeated allocation plus destroyTexture()'s rendering wait caused avoidable stalls.
+        struct CachedTexture { void *texture; int width, height; };
+        static CachedTexture gbaCache = { nullptr, 0, 0 };
+        static CachedTexture topCache = { nullptr, 0, 0 };
+        static CachedTexture botCache = { nullptr, 0, 0 };
+        auto updateCachedTexture = [](CachedTexture &cache, uint32_t *data, int width, int height) -> void* {
+            if (!cache.texture || cache.width != width || cache.height != height) {
+                if (cache.texture)
+                    destroyTexture(cache.texture);
+                cache.texture = createTexture(data, width, height);
+                cache.width = width;
+                cache.height = height;
+                return cache.texture;
+            }
+            vita2d_texture *texture = (vita2d_texture*)cache.texture;
+            uint32_t stride = vita2d_texture_get_stride(texture) / sizeof(uint32_t);
+            uint32_t *target = (uint32_t*)vita2d_texture_get_datap(texture);
+            for (int y = 0; y < height; y++)
+                memcpy(&target[y * stride], &data[y * width], width * sizeof(uint32_t));
+            return cache.texture;
+        };
+#endif
+
         if (gbaMode) {
             // Draw the GBA screen
+#ifdef __VITA__
+            gbaTexture = updateCachedTexture(gbaCache, &framebuffer[0], 240 << shift, 160 << shift);
+#else
             gbaTexture = createTexture(&framebuffer[0], 240 << shift, 160 << shift);
+#endif
             drawTexture(gbaTexture, 0, 0, 240 << shift, 160 << shift, layout.topX, layout.topY,
                 layout.topWidth, layout.topHeight, Settings::screenFilter, ScreenLayout::screenRotation);
         }
         else { // DS mode
             // Draw the DS top screen
             if (ScreenLayout::screenArrangement != 3 || ScreenLayout::screenSizing < 2) {
+#ifdef __VITA__
+                topTexture = updateCachedTexture(topCache, &framebuffer[0], 256 << shift, 192 << shift);
+#else
                 topTexture = createTexture(&framebuffer[0], 256 << shift, 192 << shift);
+#endif
                 drawTexture(topTexture, 0, 0, 256 << shift, 192 << shift, layout.topX, layout.topY,
                     layout.topWidth, layout.topHeight, Settings::screenFilter, ScreenLayout::screenRotation);
             }
 
             // Draw the DS bottom screen
             if (ScreenLayout::screenArrangement != 3 || ScreenLayout::screenSizing == 2) {
+#ifdef __VITA__
+                botTexture = updateCachedTexture(botCache,
+                    &framebuffer[(256 * 192) << (shift * 2)], 256 << shift, 192 << shift);
+#else
                 botTexture = createTexture(&framebuffer[(256 * 192) << (shift * 2)], 256 << shift, 192 << shift);
+#endif
                 drawTexture(botTexture, 0, 0, 256 << shift, 192 << shift, layout.botX, layout.botY,
                     layout.botWidth, layout.botHeight, Settings::screenFilter, ScreenLayout::screenRotation);
             }
@@ -291,11 +333,13 @@ void ConsoleUI::mainLoop(MenuTouch (*specialTouch)(), ScreenLayout *touchLayout)
             core->spi.clearTouch();
         }
 
-        // Finish drawing and free textures
+        // Finish drawing. Vita textures are retained and reused on subsequent frames.
         endFrame();
+#ifndef __VITA__
         if (gbaTexture) destroyTexture(gbaTexture);
         if (topTexture) destroyTexture(topTexture);
         if (botTexture) destroyTexture(botTexture);
+#endif
 
         // Restore the FPS limiter when pausing or releasing fast-forward hold
         if ((fpsLimiterBackup && (pressed & keyBinds[INPUT_MENU])) ||
