@@ -25,7 +25,11 @@ int Settings::romInRam = 0;
 int Settings::fpsLimiter = 1;
 int Settings::frameskip = 0;
 int Settings::threaded2D = 1;
+#ifdef __VITA__
+int Settings::threaded3D = 0; // Avoid unnecessary 3D worker threads on Vita
+#else
 int Settings::threaded3D = 1;
+#endif
 int Settings::highRes3D = 0;
 int Settings::screenGhost = 0;
 int Settings::emulateAudio = 1;
