@@ -78,6 +78,29 @@ bool Arm32JitMemory::writeBlock(const Arm32JitEmitter &emitter, size_t offsetByt
     return publish(offsetBytes, emitter.sizeBytes());
 }
 
+bool Arm32JitMemory::selfTest() {
+    // Use a nontrivial value so both MOVW and MOVT are exercised.
+    const uint32_t expected = 0x13579BDF;
+    Arm32JitEmitter emitter(2);
+    if (!emitter.movImm(0, expected) || !emitter.bx(14)) return false;
+    if (!allocate(4096)) return false;
+    if (!writeBlock(emitter, 0)) {
+        release();
+        return false;
+    }
+
+    typedef uint32_t (*TestFunction)();
+    TestFunction test = reinterpret_cast<TestFunction>(entry(0));
+    if (!test) {
+        release();
+        return false;
+    }
+
+    const uint32_t actual = test();
+    release();
+    return actual == expected;
+}
+
 void *Arm32JitMemory::entry(size_t offsetBytes) const {
     if (!isReady() || (offsetBytes & 3) != 0 || offsetBytes >= allocatedBytes) return nullptr;
     return static_cast<unsigned char *>(base) + offsetBytes;
