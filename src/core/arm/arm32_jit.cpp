@@ -54,6 +54,20 @@ bool Arm32JitEmitter::cmpReg(unsigned rn, unsigned rm, Condition cond) {
     return emit((uint32_t(cond) << 28) | 0x01500000 | (rn << 16) | rm);
 }
 
+bool Arm32JitEmitter::ldrImm(unsigned rd, unsigned rn, int offset, Condition cond) {
+    if (!validReg(rd) || !validReg(rn) || cond == 0xF || offset < -4095 || offset > 4095) return false;
+    const uint32_t up = offset >= 0 ? 0x00800000 : 0;
+    const uint32_t imm = uint32_t(offset >= 0 ? offset : -offset);
+    return emit((uint32_t(cond) << 28) | 0x05100000 | up | (rn << 16) | (rd << 12) | imm);
+}
+
+bool Arm32JitEmitter::strImm(unsigned rd, unsigned rn, int offset, Condition cond) {
+    if (!validReg(rd) || !validReg(rn) || cond == 0xF || offset < -4095 || offset > 4095) return false;
+    const uint32_t up = offset >= 0 ? 0x00800000 : 0;
+    const uint32_t imm = uint32_t(offset >= 0 ? offset : -offset);
+    return emit((uint32_t(cond) << 28) | 0x05000000 | up | (rn << 16) | (rd << 12) | imm);
+}
+
 bool Arm32JitEmitter::bx(unsigned rm, Condition cond) {
     if (!validReg(rm) || cond == 0xF) return false;
     return emit((uint32_t(cond) << 28) | 0x012FFF10 | rm);
