@@ -31,6 +31,8 @@ public:
     // Publish freshly written instructions to the Vita instruction side.
     bool publish(size_t offsetBytes, size_t lengthBytes);
     bool writeBlock(const Arm32JitEmitter &emitter, size_t offsetBytes);
+    // Execute a tiny generated A32 function to validate executable memory and cache sync.
+    bool selfTest();
     void *entry(size_t offsetBytes) const;
 
 private:
