@@ -67,6 +67,18 @@ void Arm32JitMemory::release() {
     }
 }
 
+bool Arm32JitMemory::writeBlock(const Arm32JitEmitter &emitter, size_t offsetBytes) {
+    if (!isReady() || emitter.sizeBytes() == 0 || (offsetBytes & 3) != 0) return false;
+    if (offsetBytes > allocatedBytes || emitter.sizeBytes() > allocatedBytes - offsetBytes) return false;
+    std::memcpy(static_cast<unsigned char *>(base) + offsetBytes, emitter.data(), emitter.sizeBytes());
+    return publish(offsetBytes, emitter.sizeBytes());
+}
+
+void *Arm32JitMemory::entry(size_t offsetBytes) const {
+    if (!isReady() || (offsetBytes & 3) != 0 || offsetBytes >= allocatedBytes) return nullptr;
+    return static_cast<unsigned char *>(base) + offsetBytes;
+}
+
 bool Arm32JitMemory::publish(size_t offsetBytes, size_t lengthBytes) {
     if (!isReady() || lengthBytes == 0) return false;
     if (offsetBytes > allocatedBytes || lengthBytes > allocatedBytes - offsetBytes) return false;
