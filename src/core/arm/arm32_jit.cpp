@@ -76,8 +76,11 @@ bool Arm32JitEmitter::branch(Label &label, Condition cond, bool link) {
     if (cond == 0xF) return false;
     const uint32_t at = uint32_t(code.size());
     emit((uint32_t(cond) << 28) | (link ? 0x0B000000 : 0x0A000000));
-    if (label.bound)
-        return patchBranch(at, label.word, cond, link);
+    if (label.bound) {
+        if (patchBranch(at, label.word, cond, link)) return true;
+        code.pop_back();
+        return false;
+    }
     label.fixups.push_back(Fixup(at, cond, link));
     return true;
 }
