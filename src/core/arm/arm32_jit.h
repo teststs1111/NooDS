@@ -46,6 +46,9 @@ public:
     bool addReg(unsigned rd, unsigned rn, unsigned rm, Condition cond = AL);
     bool subReg(unsigned rd, unsigned rn, unsigned rm, Condition cond = AL);
     bool cmpReg(unsigned rn, unsigned rm, Condition cond = AL);
+    // A32 word transfers with an immediate offset and no writeback.
+    bool ldrImm(unsigned rd, unsigned rn, int offset, Condition cond = AL);
+    bool strImm(unsigned rd, unsigned rn, int offset, Condition cond = AL);
     bool bx(unsigned rm, Condition cond = AL);
 
     // Branches use the A32 PC+8 convention. Bind labels once before final use.
