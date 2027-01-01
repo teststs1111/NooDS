@@ -7,6 +7,7 @@
 */
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -22,7 +23,8 @@ public:
     struct Label {
         uint32_t word;
         bool bound;
-        Label(): word(0), bound(false) {}
+        std::vector<uint32_t> fixups;
+        Label(): word(0), bound(false), fixups() {}
     };
 
     explicit Arm32JitEmitter(size_t reserveWords = 64);
